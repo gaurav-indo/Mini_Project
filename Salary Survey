@@ -1,0 +1,144 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "# Tech Salary Analysis (Stack Overflow Survey 2023)\n",
+    "\n",
+    "This project analyzes IT professionals' salaries using open-source data from the Stack Overflow Developer Survey 2023. We'll use pandas to clean, analyze, and visualize the data."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pandas as pd\n",
+    "import matplotlib.pyplot as plt\n",
+    "import seaborn as sns"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 1. Load Data"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "df = pd.read_csv('data/survey_results_public.csv')\n",
+    "df.head()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 2. Data Cleaning\n",
+    "Focus on key columns: Country, Employment, DevType, EdLevel, YearsCodePro, ConvertedCompYearly (salary)."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "cols = ['Country', 'Employment', 'DevType', 'EdLevel', 'YearsCodePro', 'ConvertedCompYearly']\n",
+    "df_clean = df[cols].dropna(subset=['ConvertedCompYearly'])\n",
+    "df_clean = df_clean[df_clean['ConvertedCompYearly'] > 0]\n",
+    "df_clean.head()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 3. Basic Analysis: Median Salary by Country"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "country_salary = df_clean.groupby('Country')['ConvertedCompYearly'].median().sort_values(ascending=False)[:10]\n",
+    "country_salary.plot(kind='bar', figsize=(10,5), title='Top 10 Countries by Median Tech Salary')\n",
+    "plt.ylabel('Median Salary (USD)')\n",
+    "plt.show()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 4. Median Salary by Developer Type"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# 'DevType' can have multiple values separated by semicolons; let's split and explode\n",
+    "df_explode = df_clean.assign(DevType=df_clean['DevType'].str.split(';')).explode('DevType')\n",
+    "devtype_salary = df_explode.groupby('DevType')['ConvertedCompYearly'].median().sort_values(ascending=False)[:10]\n",
+    "devtype_salary.plot(kind='bar', figsize=(10,5), title='Top 10 Developer Types by Median Salary')\n",
+    "plt.ylabel('Median Salary (USD)')\n",
+    "plt.show()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 5. Salary vs. Years of Professional Coding"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Clean 'YearsCodePro' to numeric\n",
+    "def parse_years(x):\n",
+    "    try:\n",
+    "        return float(x)\n",
+    "    except:\n",
+    "        if x == 'Less than 1 year': return 0.5\n",
+    "        if x == 'More than 50 years': return 51\n",
+    "        return None\n",
+    "\n",
+    "df_clean['YearsCodePro'] = df_clean['YearsCodePro'].apply(parse_years)\n",
+    "sns.scatterplot(x='YearsCodePro', y='ConvertedCompYearly', data=df_clean, alpha=0.3)\n",
+    "plt.xlabel('Years of Professional Coding')\n",
+    "plt.ylabel('Yearly Salary (USD)')\n",
+    "plt.title('Salary vs. Years of Coding Experience')\n",
+    "plt.show()"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "name": "python",
+   "version": ""
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
